@@ -69,6 +69,8 @@ constexpr explicit
 basic_mdspan(pointer ptr, Integer... sizes);
 ```
 
+The pointer represents the start of the data, and the sizes represent the extents of each of the dynamic dimensions.  The simplest form of `mdspan` is also default constructible, copyable, movable, assignable, and so on in a manner exactly analogous to `span`.
+
 Element access
 --------------
 
