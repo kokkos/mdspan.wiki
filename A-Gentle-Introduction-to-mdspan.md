@@ -58,6 +58,17 @@ using particle_positions_view = std::mdspan<double, std::dynamic_extent, 3>;
 
 We will, obviously, continue to use the canonical form in this document, but keep in mind that the verbosity of actual code in your domain may have significantly less verbosity.  It is also possible that some helper alias templates will be added to the standard in the future, but the committee will probably wait one cycle at least to see what developes as common practice.
 
+Construction
+------------
+
+As alluded to above, in its simplest form `mdspan` is constructed just like `span`, but with more sizes.  The simplest form of the constructor takes a pointer (`T*` for `mdspan<T, ...>`) and a variadic pack of dynamic sizes:
+
+```c++
+template <class... Integer>
+constexpr explicit
+basic_mdspan(pointer ptr, Integer... sizes);
+```
+
 Element access
 --------------
 
