@@ -74,7 +74,7 @@ The pointer represents the start of the data, and the sizes represent the extent
 Element access
 --------------
 
-Accessing elements of an `mdspan` with more than one dimension uses the call operator, `()`, because the `[]` operator cannot take multiple indices:[<sup>3</sup>]
+Accessing elements of an `mdspan` with more than one dimension uses the call operator, `()`, because the `[]` operator cannot take multiple indices:<sup>3</sup>
 
 ```c++
 void apply_rotation(
