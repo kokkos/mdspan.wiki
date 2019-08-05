@@ -35,7 +35,7 @@ auto ms =
   std::mdspan<int, std::dynamic_extent, std::dynamic_extent>(data, rows, cols);
 ```
 
-As you can see, this can get to be quite verbose very quickly.  Like many similar standard-library facilities, the intent is that users should address this with type aliases and alias templates with whatever names are most sensible in a particular domain:
+As you can see, this can get to be quite verbose very quickly.[<sup>2</sup>] Like many similar standard-library facilities, the intent is that users should address this with type aliases and alias templates with whatever names are most sensible in a particular domain:
 
 ```c++
 // existing practice with existing library features:
@@ -74,7 +74,7 @@ The pointer represents the start of the data, and the sizes represent the extent
 Element access
 --------------
 
-Accessing elements of an `mdspan` with more than one dimension uses the call operator, `()`, because the `[]` operator cannot take multiple indices:[<sup>2</sup>]
+Accessing elements of an `mdspan` with more than one dimension uses the call operator, `()`, because the `[]` operator cannot take multiple indices:[<sup>3</sup>]
 
 ```c++
 void apply_rotation(
@@ -139,5 +139,8 @@ A more advanced tutorial will cover the topics of layout and access customizatio
 
 ##### <sup>1</sup> We'll use the namespace `std` in this document, since that is eventually where `mdspan` will end up, but as is the case with all implementations of standards proposals, the actual implementation is in namespace `std::experimental` until the proposal is accepted.  It's a common convention among users of these features to put `namespace stdex = std::experimental` somewhere in their project to reduce verbosity.  
 [<sup>1</sup>]:#note-1
-##### <sup>2</sup> This may be changing. See first steps in [P1161](https://wg21.link/p1161), which was accepted into C++20; `mdspan` will change accordingly if the corresponding change makes it into C++23 early enough.
+
+##### [<sup>2</sup>] We proposed a more concise syntax in [P0332](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0332r2.html).  This was rejected or at least deferred out of an unforeseen concern that it would change the meaning of incomplete types in unexpected ways.  It may be hard to imagine what could go wrong, but some of us have watched an unsettlingly long debate between C++ Standard Library implementers and experts about the _current_ meaning of incomplete types.
+
+##### <sup>3</sup> This may be changing. See first steps in [P1161](https://wg21.link/p1161), which was accepted into C++20; `mdspan` will change accordingly if the corresponding change makes it into C++23 early enough.
 [<sup>2</sup>]:#note-2
