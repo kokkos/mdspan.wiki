@@ -67,7 +67,7 @@ Accessing elements of an `mdspan` with more than one dimension uses the call ope
 void apply_rotation(
   std::mdspan<double, 3, 3> rotation,
   std::mdspan<double, 3> vec,
-  std::mdspan<double, 3> out,
+  std::mdspan<double, 3> out
 )
 {
   for(int i = 0; i < 3; ++i) {
@@ -79,18 +79,50 @@ void apply_rotation(
 }
 ```
 
-Note that `out[i]` and `vec[j]` are perfectly acceptable as well, but `rotation[i, j]` is currently ill-formed.
+Note that `out[i]` and `vec[j]` are perfectly acceptable as well, but `rotation[i, j]` is currently ill-formed.  To get the extents for a particular dimension of an `mdspan`, you use the `extent()` method
 
+```c++
+void apply_matrix_transformation(
+  std::mdspan<double, std::dynamic_extent, std::dynamic_extent> mat,
+  std::mdspan<double, std::dynamic_extent> vec,
+  std::mdspan<double, std::dynamic_extent> out
+)
+{
+  assert(mat.extent(1) == vec.extent(0));
+  assert(mat.extent(0) == out.extent(0));
+  for(int i = 0; i < mat.extent(0); ++i) {
+    out(i) = 0;
+    for(int j = 0; j < mat.extent(1); ++j) {
+      out(i) += rotation(i, j) * vec(j);
+    }
+  }
+}
+```
 
 Layout and access customization
 -------------------------------
 
-The design of `mdspan` addresses a *much* broader variety of needs than `span`. In many scenarios, it even makes more sense to use a *one*-dimensional `mdspan` instead of a `span`.  
+The design of `mdspan` addresses a *much* broader variety of needs than `span`. In many scenarios, it even makes more sense to use a *one*-dimensional `mdspan` instead of a `span`.  In the proposal, `mdspan` is actually just an alias template for a more general-purpose class template, `basic_mdspan` (by analogy to `string`/`basic_string`, for instance):
 
-TODO finish this
+```c++
+template <
+  class T,
+  class Extents,
+  class LayoutPolicy=std::layout_right,
+  class Accessor=std::accessor_basic
+>
+class basic_mdspan;
+
+template <class T, ptrdiff_t... Extents>
+using mdspan = basic_mdspan<T, std::extents<Extents...>>;
+```
+
+The third and fourth template parameters are customizations for data layout (i.e., turning a bunch of indices into an offset) and data access (e.g., turning a pointer into a reference) respectively.  You can think of these customizations like the same kind of thing as the `Hash` template parameter on `std::unordered_map` or the `Allocator` template parameter on `std::vector`.  These are things that most of the time you don't have to touch, and that most algorithms shouldn't have to care about—how many times have you written a function that takes a `std::vector` and had to write a different version of the function for different allocators? (Probably not that often, if ever.)
+
+A more advanced tutorial will cover the topics of layout and access customization, but for now, it's sufficient to know that two simple ones are provided: `std::layout_right` and `std::layout_left`, with the right-most and left-most indices are fast-running, respectively.  When discussing matrices, these are often described as C-style layout (or row-major) and FORTRAN-style (or column-major), respectively.
 
 
-#### Footnotes
+# Footnotes
 
 ##### <sup>1</sup> We'll use the namespace `std` in this document, since that is eventually where `mdspan` will end up, but as is the case with all implementations of standards proposals, the actual implementation is in namespace `std::experimental` until the proposal is accepted.  It's a common convention among users of these features to put `namespace stdex = std::experimental` somewhere in their project to reduce verbosity.  
 [<sup>1</sup>]:#note-1
