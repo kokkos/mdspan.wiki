@@ -74,7 +74,7 @@ The pointer represents the start of the data, and the sizes represent the extent
 Element access
 --------------
 
-Accessing elements of an `mdspan` with more than one dimension uses the call operator, `()`, because the `[]` operator cannot take multiple indices:<sup>3</sup>
+Accessing elements of an `mdspan` with more than one dimension uses the call operator, `()`, because the `[]` operator cannot take multiple indices:[<sup>3</sup>]
 
 ```c++
 void apply_rotation(
@@ -141,6 +141,7 @@ A more advanced tutorial will cover the topics of layout and access customizatio
 [<sup>1</sup>]:#note-1
 
 ##### [<sup>2</sup>] We proposed a more concise syntax in [P0332](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0332r2.html).  This was rejected or at least deferred out of an unforeseen concern that it would change the meaning of incomplete types in unexpected ways.  It may be hard to imagine what could go wrong, but some of us have watched an unsettlingly long debate between C++ Standard Library implementers and experts about the _current_ meaning of incomplete types.
-
-##### <sup>3</sup> This may be changing. See first steps in [P1161](https://wg21.link/p1161), which was accepted into C++20; `mdspan` will change accordingly if the corresponding change makes it into C++23 early enough.
 [<sup>2</sup>]:#note-2
+
+##### [<sup>3</sup>] This may be changing. See first steps in [P1161](https://wg21.link/p1161), which was accepted into C++20; `mdspan` will change accordingly if the corresponding change makes it into C++23 early enough.
+[<sup>3</sup>]:#note-3
