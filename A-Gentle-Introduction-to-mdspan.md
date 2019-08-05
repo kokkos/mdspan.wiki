@@ -3,7 +3,7 @@ ISO-C++ standard proposals are not the best tutorials for how to use their propo
 What is `mdspan`?
 =================
 
-In it's simplest form, `std::mdspan`[<sup>1</sup>] is a trivial extension of `std::span`:
+In its simplest form, `std::mdspan`[<sup>1</sup>] is a straightforward extension of `std::span`:
 
 ```c++
 int* data = /* ... */
@@ -16,7 +16,7 @@ auto s = std::span<int, 4>(data);
 auto ms = std::mdspan<int, 2, 2>(data);
 ```
 
-Introductions to `std::span` can be found all over the internet (it will be in C++20), so we won't discuss it any further here.  This tutorial assumes the reader is at least familiar with `std::span` in a very basic sense.
+`std::span` is in the current C++20 draft, and introductions to it can be found all over the internet.  Thus, this tutorial assumes basic familiarity with `std::span`.
 
 Dynamic extents
 ---------------
