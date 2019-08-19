@@ -106,7 +106,7 @@ void apply_matrix_transformation(
   for(int i = 0; i < mat.extent(0); ++i) {
     out(i) = 0;
     for(int j = 0; j < mat.extent(1); ++j) {
-      out(i) += rotation(i, j) * vec(j);
+      out(i) += mat(i, j) * vec(j);
     }
   }
 }
