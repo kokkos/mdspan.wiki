@@ -59,33 +59,9 @@ Note that there is a convenient alias for `extents` with all `dynamic_extent`.
 ```c++
 static_assert<std::is_same_v<std::dextents<2>,
    std::extents<std::dynamic_extent, std::dynamic_extent>>;
-```c++
-
-// existing practice with existing library features:
-template <class T>
-using my_pool_alloc_vector = std::vector<T, my_pool_allocator<T>>;
-
-// similar use with mdspan:
-template <class T>
-using dyn_span_2d = std::mdspan<T, std::dextents<2>>;
-using particle_positions_view = 
-  std::mdspan<double, std::extents<std::dynamic_extent, 3>>;
 ```
 
-We will, obviously, continue to use the canonical form in this document, but keep in mind that the verbosity of actual code in your domain may have significantly less verbosity.  It is also possible that some helper alias templates will be added to the standard in the future, but the committee will probably wait one cycle at least to see what developes as common practice.
 
-Construction
-------------
-
-As alluded to above, in its simplest form `mdspan` is constructed just like `span`, but with more sizes.  The simplest form of the constructor takes a pointer (`T*` for `mdspan<T, ...>`) and a variadic pack of dynamic sizes:
-
-```c++
-template <class... Integer>
-constexpr explicit
-mdspan(pointer ptr, Integer... sizes);
-```
-
-The pointer represents the start of the data, and the sizes represent the extents of each of the dynamic dimensions, or all dimensions.  The simplest form of `mdspan` is also default constructible, copyable, movable, assignable, and so on in a manner exactly analogous to `span`.
 
 Layout and access customization
 -------------------------------
