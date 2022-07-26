@@ -1,7 +1,7 @@
 ISO-C++ standard proposals are not the best tutorials for how to use their proposed features.  This is intentional—there's enough content to be written in exploring the technical design issues that a tutorial-style introduction is out of place in such documents.  However, it also means that proposals such as [P0009](https://wg21.link/P0009) for `mdspan` reach a level of maturity where they are ready for production implementation and use, but without a single tutorial-style introduction.  Here's an attempt to do so for `mdspan`.
 
-What is `mdspan`?
-=================
+## What is `mdspan`?
+
 
 In its simplest form, `std::mdspan`[<sup>1</sup>] is a straightforward extension of `std::span` to enable multidimensional arrays.
 Using CTAD you can create them from a pointer to the underlying data, and its extents:
@@ -25,6 +25,7 @@ for(size_t i=0; i<ms.extent(0); i++)
   for(size_t j=0; j<ms.extent(1); j++)
     ms[i, j] = i*1000 + j;
 ```
+Note how `mspan`s `extent` function takes an index to indicate which `extent` one asks for.
 
 `std::span` is in C++20, and introductions to it can be found all over the internet.  Thus, this tutorial assumes basic familiarity with `std::span`.
 
@@ -60,7 +61,6 @@ Note that there is a convenient alias for `extents` with all `dynamic_extent`.
 static_assert<std::is_same_v<std::dextents<2>,
    std::extents<std::dynamic_extent, std::dynamic_extent>>;
 ```
-
 
 
 Layout and access customization
