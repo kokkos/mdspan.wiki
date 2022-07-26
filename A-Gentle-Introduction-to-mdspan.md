@@ -1,7 +1,6 @@
 ISO-C++ standard proposals are not the best tutorials for how to use their proposed features.  This is intentional—there's enough content to be written in exploring the technical design issues that a tutorial-style introduction is out of place in such documents.  However, it also means that proposals such as [P0009](https://wg21.link/P0009) for `mdspan` reach a level of maturity where they are ready for production implementation and use, but without a single tutorial-style introduction.  Here's an attempt to do so for `mdspan`.
 
-## What is `mdspan`?
-
+# What is `mdspan`?
 
 In its simplest form, `std::mdspan`[<sup>1</sup>] is a straightforward extension of `std::span` to enable multidimensional arrays.
 Using CTAD you can create them from a pointer to the underlying data, and its extents:
@@ -29,16 +28,19 @@ Note how `mspan`s `extent` function takes an index to indicate which `extent` on
 
 `std::span` is in C++20, and introductions to it can be found all over the internet.  Thus, this tutorial assumes basic familiarity with `std::span`.
 
-Extents
----------------
+## Extents
 
 Just like `span`, you can use both dynamic extents and static extents with `mdspan`.
 Unlike `span`, `mdspan` is not directly templated on individual extents, but packs all of them into an explicit `extents` object.
 
 ```c++
 // Create an extents objects with one runtime dimension and one static extent.
-std::extents<std::dynamic_extent,4> exts(3);
+std::extents<int, std::dynamic_extent,4> exts(3);
 ```
+
+The `extents` class does not only take the actual sizes (or extents) of each dimension, it also takes as an argument the `index_type`,
+the `extents` class - and through it `mdspan` - will use to store the extents, and do index computation.
+The total number of arguments after the `index_type` is also the `rank` of the `extents` object, and later the `rank` of the `mdspan`.
 
 You can construct an `mdspan` by providing the individual extents to the constructor (either all of them, or just the dynamic ones),
 or handing in an `extents` object. 
@@ -51,15 +53,16 @@ auto s = std::span<int, std::dynamic_extent>(data, size);
 
 int rows = /* ... */
 constexpr int cols = 4;
-using ext_t = std::extents<std::dynamic_extent, cols>;
+using ext_t = std::extents<uint32_t, std::dynamic_extent, cols>;
 auto ms =
   std::mdspan<int, ext_t>(data, rows);
+static_assert(decltype(ms)::rank() == 2);
 ```
 
 Note that there is a convenient alias for `extents` with all `dynamic_extent`.
 ```c++
-static_assert<std::is_same_v<std::dextents<2>,
-   std::extents<std::dynamic_extent, std::dynamic_extent>>;
+static_assert<std::is_same_v<std::dextents<uint32_t, 2>,
+   std::extents<uint32_t, std::dynamic_extent, std::dynamic_extent>>;
 ```
 
 
@@ -114,7 +117,7 @@ for(int i = 0; i < A.extent(0); i++) {
 With `mdspan` the first use case can be achieved with `layout_right` (which is the default) and the second use case might perform better with `layout_left`:
 
 ```c++
-mdspan<double, extents<dynamic_extent, 4>, layout_left> A(A_ptr, N);
+mdspan<double, extents<uint32_t, dynamic_extent, 4>, layout_left> A(A_ptr, N);
 for(int i = 0; i < A.extent(0); i++) {
   y[i] = A[i, 0] * x[0] +
          A[i, 1] * x[1] +
