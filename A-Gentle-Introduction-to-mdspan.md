@@ -62,14 +62,28 @@ or handing in an `extents` object.
 int* data = /* ... */
 int size = /* ... */
 
-auto s = std::span<int, std::dynamic_extent>(data, size);
-
 int rows = /* ... */
 constexpr int cols = 4;
+
+// An extents type using uint32_t to represent each extent,
+// with a run-time number of rows, and 4 columns.
 using ext_t = std::extents<uint32_t, std::dynamic_extent, cols>;
-auto ms =
-  std::mdspan<int, ext_t>(data, rows);
+
+// When creating the mdspan, we only need to give run-time extents.
+// The compile-time extents are already baked into the extents type.
+auto ms = std::mdspan<int, ext_t>(data, rows);
+assert(ms.extents(0) == rows);
+assert(ms.extents(1) == cols);
+static_assert(ms.static_extent(1) == cols);
 static_assert(decltype(ms)::rank() == 2);
+
+// If we don't specify the mdspan's template parameters,
+// then we need to pass in all the extents.
+// It will then store all extents as run-time values.
+auto msd = std::mdspan(data, rows, cols);
+assert(ms.extents(0) == rows);
+assert(ms.extents(1) == cols);
+static_assert(decltype(msd)::rank() == 2);
 ```
 
 Note that `dextents` is a convenient alias for an `extents` type with all `dynamic_extent`.
@@ -90,7 +104,7 @@ template <
   class T,
   class Extents,
   class LayoutPolicy = std::layout_right,
-  class Accessor = std::accessor_basic
+  class Accessor = std::default_accessor
 >
 class mdspan;
 ```
