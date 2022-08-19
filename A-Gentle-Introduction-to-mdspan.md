@@ -3,7 +3,10 @@ ISO-C++ standard proposals are not the best tutorials for how to use their propo
 # What is `mdspan`?
 
 In its simplest form, `std::mdspan`[<sup>1</sup>] is a straightforward extension of `std::span` to enable multidimensional arrays.
-Using CTAD you can create them from a pointer to the underlying data, and its extents:
+(The `std::span` class was added in C++20, and introductions to it can be found all over the internet.
+Thus, this tutorial assumes basic familiarity with `std::span`.)
+You can create them from a pointer to the underlying data,
+and its extents (the dimensions of the multidimensional array).
 
 ```c++
 int* data = /* ... */
@@ -16,26 +19,36 @@ auto s = std::span(data,4);
 auto ms = std::mdspan(data,2,2);
 ```
 
-Accessing the data then happens via its `[]` operator (note the `mdspan` implementation in this repository uses the `()` if the compiler doesn't
-support multi argument `[]` - a feature which was voted into C++23).
+In the example above, we use CTAD (constructor template argument deduction, a language feature introduced in C++17)
+so that we don't have to name the template arguments of the `mdspan` class.  The compiler figures them out for us.
+
+Accessing the data then happens via its `[]` operator, just as with `span` or `vector`.
 
 ```c++
 for(size_t i=0; i<ms.extent(0); i++)
   for(size_t j=0; j<ms.extent(1); j++)
     ms[i, j] = i*1000 + j;
 ```
-Note how `mspan`s `extent` function takes an index to indicate which `extent` one asks for.
 
-`std::span` is in C++20, and introductions to it can be found all over the internet.  Thus, this tutorial assumes basic familiarity with `std::span`.
+(Note that the `mdspan` implementation in this repository uses `()` if the compiler doesn't
+support multi-argument `[]` - a feature which was voted into C++23.)
+`mdspan`s `extent` function takes an index to indicate which `extent` the caller wants.
 
 ## Extents
 
 Just like `span`, you can use both dynamic extents and static extents with `mdspan`.
 Unlike `span`, `mdspan` is not directly templated on individual extents, but packs all of them into an explicit `extents` object.
+An `extents` object represents the "shape" of a multidimensional array.
+It can encode any number and combination of extents as compile-time values
+(that are part of the type of the `extents` object),
+and encodes the remaining extents as run-time values
+(that must be given as arguments to the `extents` constructor).
 
 ```c++
-// Create an extents objects with one runtime dimension and one static extent.
-std::extents<int, std::dynamic_extent,4> exts(3);
+// Create an extents object with one run-time dimension 3,
+// and one static (compile-time) extent 4.
+// It represents the shape of a 3 x 4 array.
+std::extents<int, std::dynamic_extent, 4> exts(3);
 ```
 
 The `extents` class does not only take the actual sizes (or extents) of each dimension, it also takes as an argument the `index_type`,
@@ -59,7 +72,7 @@ auto ms =
 static_assert(decltype(ms)::rank() == 2);
 ```
 
-Note that there is a convenient alias for `extents` with all `dynamic_extent`.
+Note that `dextents` is a convenient alias for an `extents` type with all `dynamic_extent`.
 ```c++
 static_assert<std::is_same_v<std::dextents<uint32_t, 2>,
    std::extents<uint32_t, std::dynamic_extent, std::dynamic_extent>>;
@@ -82,14 +95,21 @@ template <
 class mdspan;
 ```
 
-These two customization points define the data layout (i.e., turning a bunch of indices into an offset) and data access (e.g., turning a pointer and an offset into a reference) respectively.  You can think of these customizations like the same kind of thing as the `Hash` template parameter on `std::unordered_map` or the `Allocator` template parameter on `std::vector`.  These are things that most of the time you don't have to touch, and that most algorithms shouldn't have to care about—how many times have you written a function that takes a `std::vector` and had to write a different version of the function for different allocators? (Probably not that often, if ever.)
+The `LayoutPolicy` defines the data layout, that is, the function that turns a multi-dimensional index i,j,k,... into a one-dimensional offset.
+The `Accessor` defines how the array stores its elements,
+and how to use the offset from the `LayoutPolicy` to get a reference to an element of the array.
+(For example, the default `Accessor` takes a pointer `p` and an offset `i`, and returns `p[i]`.)
+
+You can think of these customizations like the same kind of thing as the `Hash` template parameter on `std::unordered_map` or the `Allocator` template parameter on `std::vector`.  These are things that most of the time you don't have to touch, and that most algorithms shouldn't have to care about.  (How many times have you written a function that takes a `std::vector` and had to write a different version of the function for different allocators?  Probably not that often, if ever.)
 
 ### Basics of LayoutPolicy
 
 As stated above the `LayoutPolicy` controls the mapping from a multi-dimensional index into an offset.
-One of the reasons why controlling a layout mapping can be useful, is to control the data access pattern not via the algorithmic loops structure, but rather through the way the data is layed out. 
+One of the reasons why controlling a layout mapping can be useful,
+is to control an algorithm's data access pattern (how it strides through memory)
+without changing the algorithm's loop structure.
 
-For example, its natural to think of a matrix-vector multiply algorithm as a loop over rows, with an inner loop which performs the inner reduction:
+For example, it's natural to think of a matrix-vector multiply algorithm as a loop over rows, with an inner loop which performs the inner reduction:
 
 ```c++
 for(int i = 0; i < A.extent(0); i++) {
@@ -100,8 +120,9 @@ for(int i = 0; i < A.extent(0); i++) {
 }
 ```
 
-In most cases an optimal data access pattern is achieved if the stride-one access is on `j`, which also allows for vectorization of the inner loop.
-However, consider the case, where A.extent(1) is small and known and compile time.
+In most cases an optimal data access pattern is achieved if the stride-one access is on `j`.
+This also allows for vectorization of the inner loop.
+However, consider the case where `A.extent(1)` is small and known at compile time.
 In that case it might actually be better to have the inner loop fully unrolled, and have a stride-one access on `i` instead, so that the outer loop
 can be vectorized.
 
@@ -126,10 +147,10 @@ for(int i = 0; i < A.extent(0); i++) {
 }
 ```
 
-Another important use-case, where layouts are needed is for reusing functionality for a subset of data.
+Another important use case where layouts are needed is for reusing functionality for a subset of data.
 
 For example one might want to perform an operation on a single column of some multi-dimensional array.
-That column, however may not be a contiguous array. `layout_stride` can deal with that in many common cases:
+That column, however, may not be a contiguous array. `layout_stride` can deal with that in many common cases:
 
 ```c++
 mdspan A(A_ptr, N, M);
@@ -144,7 +165,7 @@ for(int c = 0; c < A.extent(1); c++) {
 
 
 
-A more advanced tutorial will cover the topics of layout and access customization, but for now, it's sufficient to know that two simple ones are provided: `std::layout_right` and `std::layout_left`, with the right-most and left-most indices are fast-running, respectively.  When discussing matrices, these are often described as C-style layout (or row-major) and Fortran-style (or column-major), respectively.
+A more advanced tutorial will cover the topics of layout and access customization, but for now, it's enough to know that two simple ones are provided: `std::layout_right` and `std::layout_left`, where the right-most and left-most indices are fast-running, respectively.  When discussing matrices, these are often described as C-style layout (or row-major) and Fortran-style (or column-major), respectively.
 
 # Footnotes
 
