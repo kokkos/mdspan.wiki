@@ -210,5 +210,5 @@ memory would be deallocated.
 
 # Footnotes
 
-##### <sup>1</sup> We'll use the namespace `std` in this document, since that is eventually where `mdspan` will end up, but as is the case with all implementations of standards proposals, the actual implementation is in namespace `std::experimental` until the proposal is accepted.  It's a common convention among users of these features to put `namespace stdex = std::experimental` somewhere in their project to reduce verbosity.  
+##### <sup>1</sup> mdspan has been adopted into the current (as of 2022) C++ draft.  This means that it will go into C++23, if there is a C++23 and unless some other changes are made.  Thus, in this document, we will use the namespace `std`, since that is eventually where `mdspan` will end up.  However, current implementations put mdspan in namespace `std::experimental`, since it is forbidden for code outside the Standard Library to add features to the `std` namespace (with a few exceptions).  It's a common convention among users of these features to put `namespace stdex = std::experimental` somewhere in their project to reduce verbosity.  
 [<sup>1</sup>]:#note-1
