@@ -181,6 +181,33 @@ for(int c = 0; c < A.extent(1); c++) {
 
 A more advanced tutorial will cover the topics of layout and access customization, but for now, it's enough to know that two simple ones are provided: `std::layout_right` and `std::layout_left`, where the right-most and left-most indices are fast-running, respectively.  When discussing matrices, these are often described as C-style layout (or row-major) and Fortran-style (or column-major), respectively.
 
+# Views and ownership
+
+We say that mdspan is a "view."  What does this mean, and how does it relate to ownership?
+
+"Ownership" refers to who frees the memory.  "Nonowning" means "it doesn't free the memory."
+
+By convention, `const T*` and `T*` [are nonowning](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-ptr).  `span<T>` and `span<const T>` are nonowning.  However, `vector<T>` is owning.  When the vector goes away, it frees memory.  Standard containers are owning.
+
+"View" means that if you have a view X, and you make a copy of X called Y, then X and Y refer to the same elements.  Views don't copy elements.  Copying views should also be cheap; it shouldn't depend on the number of elements being viewed.  (Ranges has some subtle definition of "view" that permits some exceptions, but this gets at the essence.)
+
+Pointers are views.  span is a view.  mdspan is a view.  vector is not a view; it's a container.  If you make a copy of the vector, it will copy all the elements.  The elements in the new vector are different elements ("different" in a similar sense as meant by "regular type") than the old vector's elements.
+
+`std::shared_ptr` is a view, EVEN THOUGH it expresses shared ownership.  This matters because mdspan is a view, BUT whether it is owning depends on the accessor.  With default_accessor, the mdspan is non-owning.  However, you could define an accessor whose `data_handle_type` is the following.
+
+```c++
+struct shared_ownership_data_handle {
+  shared_ptr<element_type[]> base;
+  // This mdspan's data start at base[offset].
+  // This exists because shared_ptr<T[]> has no "offset constructor"
+  // that expresses shared ownership of an array through a subset.
+  size_t offset;
+};
+```
+
+That would make different instances of mdspan share ownership of the allocation.  When the last "shared owner" falls out of scope, the
+memory would be deallocated.
+
 # Footnotes
 
 ##### <sup>1</sup> We'll use the namespace `std` in this document, since that is eventually where `mdspan` will end up, but as is the case with all implementations of standards proposals, the actual implementation is in namespace `std::experimental` until the proposal is accepted.  It's a common convention among users of these features to put `namespace stdex = std::experimental` somewhere in their project to reduce verbosity.  
